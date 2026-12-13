@@ -1,0 +1,27 @@
+{
+  "id": "knosh-app/budget-planner",
+  "name": "budget-planner",
+  "title": "Budget Planner",
+  "description": "Track your budget, spending, and remaining balance.",
+  "version": "1.0.0",
+  "icon": "list",
+  "requires": {
+    "language": "ananascript-1",
+    "catalogue": "^1.0.0",
+    "protocol": 1
+  },
+  "scenes": ["BudgetPlanner"],
+  "commands": [
+    {
+      "name": "Budget planner",
+      "scene": "BudgetPlanner",
+      "placement": ["palette", "modal", "panel", "peek", "block"]
+    }
+  ],
+  "capabilities": {
+    "actions": [],
+    "ui": [],
+    "connections": []
+  },
+  "preferences": []
+}

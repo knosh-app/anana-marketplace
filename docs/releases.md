@@ -4,7 +4,11 @@
 
 The first planned tag is `v1.0.0`. It contains `marketplace.json`, `budget-planner-1.0.0.anana-extension.json`, and `SHA256SUMS`.
 
-The extension package is a JSON object with `manifest` and `source`. `source` is the original AnanaScript text. The exact manifest and catalogue fields must match Anana's installer contract.
+The extension package is a strict JSON object with `schema_version: 1`, `manifest`, and `source`. `source` is the original AnanaScript text, with no compilation or rewriting.
+
+The catalogue is a strict JSON object with `schema_version: 1` and `extensions`. Each entry contains `id`, `title`, `description`, `icon`, `version`, `bundle_url`, and `sha256`. The first extension ID is `knosh-app/budget-planner`.
+
+The authoritative contract is [Anana's shared extension schemas](https://github.com/knosh-app/anana/blob/main/src/shared/extensions.ts). The standalone shape checks in `scripts/contracts.ts` mirror this wire format. They also enforce the installer's 512 KiB asset limit and official release URL policy. AnanaScript source has a 100,000-character limit.
 
 The catalogue is a full list of available extensions. Entries point to specific release assets and include SHA-256 digests of their exact UTF-8 bytes. A later catalogue can retain entries that point to earlier releases.
 
@@ -36,8 +40,57 @@ Using the REST API for every catalogue download would also use its [unauthentica
 
 ## Build and publish
 
-The Bun builder stages release assets under `dist/<tag>/` and writes SHA-256 checksums. It never publishes to GitHub. Its package assembly is finalized with the Anana installer contract.
+The Bun builder reads all directories under `extensions/`, stages release assets under `dist/<tag>/`, and writes SHA-256 checksums. It validates the JSON shape and size limits before writing. It never evaluates source or publishes to GitHub.
+
+No installed dependencies, private checkout, or credentials are needed to build and verify the assets:
+
+```sh
+bun run build v1.0.0
+bun run verify:release v1.0.0
+```
+
+The second command checks the written files. It checks the index metadata, version-pinned URLs, package digests, and `SHA256SUMS`. It also compares the packaged manifest and source with the repository files. Both commands accept an optional output directory as the second argument. The builder requires a new output directory to keep stale files out of a release.
+
+For a recorded standalone verification run, use:
+
+```sh
+groundwork verify release-assets
+```
+
+That check builds into its external evidence directory. It does not use or overwrite `dist/v1.0.0/`.
+
+The manual **Build release assets** GitHub Actions workflow builds and verifies the same files on a public runner, then uploads them as an artifact. It needs only this public repository and Bun. It has no automatic push trigger and does not publish releases.
 
 Before publication, validate the generated catalogue and packages with Anana's actual schemas and analyzer. Exercise Budget Planner's typed bindings, derived totals, reset action, and persisted state through the Scene host. Inspect the ready-state UI in the supported layouts and themes.
 
-After the complete validation batch passes, a maintainer can upload all assets to one draft release and publish that release after the upload completes. Commit and push the associated source changes. Keep older assets available for installed and pinned versions.
+This standalone check does not validate AnanaScript semantics or exercise the product. Before publication, the product validation batch must parse these exact generated files with Anana's authoritative schemas and analyze the packaged source. Product runtime and visual checks are separate from this repository's build.
+
+After the complete validation batch passes:
+
+1. Commit and push all associated marketplace source, including `main.ana`, the manifest, and release tooling.
+2. Create and push the release tag at that commit.
+
+   ```sh
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+3. Upload the exact validated bytes to a draft release.
+
+   ```sh
+   gh release create v1.0.0 \
+     dist/v1.0.0/marketplace.json \
+     dist/v1.0.0/budget-planner-1.0.0.anana-extension.json \
+     dist/v1.0.0/SHA256SUMS \
+     --repo knosh-app/anana-marketplace \
+     --verify-tag --draft --title "Anana Marketplace v1.0.0" \
+     --notes "First release: Budget Planner, a first-party AnanaScript Scene with saved budget and spending values."
+   ```
+
+4. Publish the complete draft.
+
+   ```sh
+   gh release edit v1.0.0 --repo knosh-app/anana-marketplace --draft=false --latest
+   ```
+
+The GitHub CLI is a maintainer publishing tool only. Anana does not use it for installation. Do not rebuild or edit the assets between validation and upload. Keep older assets available for installed and pinned versions.

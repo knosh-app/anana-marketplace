@@ -6,9 +6,18 @@ This repository owns the public first-party AnanaScript extension catalogue and 
 
 - Release tooling uses Bun and built-in modules, with no installed dependencies.
 - Extension source lives under `extensions/<name>/`, with `manifest.json` and `main.ana`.
+- `scripts/build-release.ts` validates the standalone wire contract, creates packages and the complete marketplace index, and hashes the exact output bytes.
 - `scripts/release-assets.ts` writes JSON asset bytes and SHA-256 checksums to a fresh output directory.
 - Generated release assets live under ignored `dist/`. Commit source and reusable verification metadata.
 - The [distribution decision](../decisions/release-distribution.md) records the server-mediated HTTPS download model.
+
+## Release packaging
+
+Run `groundwork verify release-assets` after the implementation batch is complete. Its driver, `.groundwork/scripts/verify-release.ts`, builds into the run's external evidence directory, then checks the actual files against the standalone wire format, source manifest and source text, index metadata and digests, version-pinned URLs, and checksums. Inspect `package-report.json` and the generated assets in that run.
+
+The reusable driver is standalone. It does not import the private product repository or parse/execute AnanaScript. A maintainer can also run `bun run build v1.0.0` followed by `bun run verify:release v1.0.0` to stage and verify `dist/v1.0.0/` for publication. Reuse those exact bytes for the authoritative product-schema/analyzer check and upload.
+
+The GitHub workflow is manual-only and builds artifacts. It does not publish. Full product validation remains a release requirement even when standalone packaging passes.
 
 ## Verification boundaries
 
