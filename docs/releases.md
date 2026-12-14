@@ -2,7 +2,7 @@
 
 ## Assets
 
-The first planned tag is `v1.0.0`. It contains `marketplace.json`, `budget-planner-1.0.0.anana-extension.json`, and `SHA256SUMS`.
+Each release contains `marketplace.json`, one package per extension version, and `SHA256SUMS`. The first release, [`v1.0.0`](https://github.com/knosh-app/anana-marketplace/releases/tag/v1.0.0), contains `marketplace.json`, `budget-planner-1.0.0.anana-extension.json`, and `SHA256SUMS`.
 
 The extension package is a strict JSON object with `schema_version: 1`, `manifest`, and `source`. `source` is the original AnanaScript text, with no compilation or rewriting.
 
@@ -45,8 +45,8 @@ The Bun builder reads all directories under `extensions/`, stages release assets
 No installed dependencies, private checkout, or credentials are needed to build and verify the assets:
 
 ```sh
-bun run build v1.0.0
-bun run verify:release v1.0.0
+bun run build vX.Y.Z
+bun run verify:release vX.Y.Z
 ```
 
 The second command checks the written files. It checks the index metadata, version-pinned URLs, package digests, and `SHA256SUMS`. It also compares the packaged manifest and source with the repository files. Both commands accept an optional output directory as the second argument. The builder requires a new output directory to keep stale files out of a release.
@@ -57,11 +57,11 @@ For a recorded standalone verification run, use:
 groundwork verify release-assets
 ```
 
-That check builds into its external evidence directory. It does not use or overwrite `dist/v1.0.0/`.
+That check builds into its external evidence directory. It does not use or overwrite `dist/<tag>/`.
 
 The manual **Build release assets** GitHub Actions workflow builds and verifies the same files on a public runner, then uploads them as an artifact. It needs only this public repository and Bun. It has no automatic push trigger and does not publish releases.
 
-Before publication, validate the generated catalogue and packages with Anana's actual schemas and analyzer. Exercise Budget Planner's typed bindings, derived totals, reset action, and persisted state through the Scene host. Inspect the ready-state UI in the supported layouts and themes.
+Before publication, validate the generated catalogue and packages with Anana's actual schemas and analyzer. Exercise each changed extension's bindings, actions, and persisted state through the Scene host. Inspect the ready-state UI in the supported layouts and themes.
 
 This standalone check does not validate AnanaScript semantics or exercise the product. Before publication, the product validation batch must parse these exact generated files with Anana's authoritative schemas and analyze the packaged source. Product runtime and visual checks are separate from this repository's build.
 
@@ -71,26 +71,26 @@ After the complete validation batch passes:
 2. Create and push the release tag at that commit.
 
    ```sh
-   git tag v1.0.0
-   git push origin v1.0.0
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
    ```
 
 3. Upload the exact validated bytes to a draft release.
 
    ```sh
-   gh release create v1.0.0 \
-     dist/v1.0.0/marketplace.json \
-     dist/v1.0.0/budget-planner-1.0.0.anana-extension.json \
-     dist/v1.0.0/SHA256SUMS \
+   gh release create vX.Y.Z \
+     dist/vX.Y.Z/marketplace.json \
+     dist/vX.Y.Z/*.anana-extension.json \
+     dist/vX.Y.Z/SHA256SUMS \
      --repo knosh-app/anana-marketplace \
-     --verify-tag --draft --title "Anana Marketplace v1.0.0" \
-     --notes "First release: Budget Planner, a first-party AnanaScript Scene with saved budget and spending values."
+     --verify-tag --draft --title "Anana Marketplace vX.Y.Z" \
+     --notes "<What changed in this release>"
    ```
 
 4. Publish the complete draft.
 
    ```sh
-   gh release edit v1.0.0 --repo knosh-app/anana-marketplace --draft=false --latest
+   gh release edit vX.Y.Z --repo knosh-app/anana-marketplace --draft=false --latest
    ```
 
 The GitHub CLI is a maintainer publishing tool only. Anana does not use it for installation. Do not rebuild or edit the assets between validation and upload. Keep older assets available for installed and pinned versions.
