@@ -1,0 +1,35 @@
+{
+  "id": "knosh-app/release-radar",
+  "name": "release-radar",
+  "title": "Release Radar",
+  "description": "Browse a public GitHub repository's latest releases, save one as an Anana page, and set a reminder.",
+  "version": "1.0.0",
+  "icon": "tag",
+  "requires": {
+    "language": "ananascript-1",
+    "catalogue": "^1.1.0",
+    "protocol": 1
+  },
+  "scenes": ["ReleaseRadar", "ReleaseDetail", "SaveRelease", "RemindRelease"],
+  "commands": [
+    {
+      "name": "Release radar",
+      "scene": "ReleaseRadar",
+      "placement": ["peek", "panel", "palette"]
+    }
+  ],
+  "capabilities": {
+    "actions": ["fetch_records", "read_context", "create_document", "create_reminder"],
+    "ui": ["open", "copy", "push", "pop", "toast"],
+    "connections": []
+  },
+  "preferences": [
+    {
+      "name": "repository",
+      "title": "Repository",
+      "description": "A public GitHub repository as owner/name, for example oven-sh/bun.",
+      "type": "Text",
+      "default": "oven-sh/bun"
+    }
+  ]
+}

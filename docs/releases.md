@@ -12,6 +12,17 @@ The authoritative contract is [Anana's shared extension schemas](https://github.
 
 The catalogue is a full list of available extensions. Entries point to specific release assets and include SHA-256 digests of their exact UTF-8 bytes. A later catalogue can retain entries that point to earlier releases.
 
+### v1.1.0 asset set
+
+Catalogue `v1.1.0` includes Release Radar `1.0.0` and retains Budget Planner `1.0.0`:
+
+- `marketplace.json`
+- `budget-planner-1.0.0.anana-extension.json`
+- `release-radar-1.0.0.anana-extension.json`
+- `SHA256SUMS`
+
+Budget Planner's package bytes stay identical. The existing builder includes both packages and pins their URLs to `v1.1.0`. Publish this complete asset set only after the selected validation and review pass. Keep the original `v1.0.0` release available.
+
 ## Download addresses
 
 Discover the current catalogue through:
@@ -57,7 +68,7 @@ For a recorded standalone verification run, use:
 groundwork verify release-assets
 ```
 
-That check builds into its external evidence directory. It does not use or overwrite `dist/<tag>/`.
+That check currently targets `v1.1.0` and builds into its external evidence directory. It does not use or overwrite `dist/<tag>/`. Pass its exact package, index and packaging report to dependent product checks and upload those same asset files.
 
 The manual **Build release assets** GitHub Actions workflow builds and verifies the same files on a public runner, then uploads them as an artifact. It needs only this public repository and Bun. It has no automatic push trigger and does not publish releases.
 
