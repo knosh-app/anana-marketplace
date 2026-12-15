@@ -8,6 +8,19 @@
   },
   "scripts": {
     "build": "bun scripts/build-release.ts",
-    "verify:release": "bun .groundwork/scripts/verify-release.ts"
+    "verify:release": "bun .groundwork/scripts/verify-release.ts",
+    "lint": "anana-lint .",
+    "fmt": "anana-fmt --check .",
+    "fmt:fix": "anana-fmt --write ."
+  },
+  "module": "index.ts",
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@knosh/anana-vscode": "latest",
+    "@knosh/anana-lint": "latest",
+    "@knosh/anana-fmt": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3"
   }
 }

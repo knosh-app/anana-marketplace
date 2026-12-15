@@ -1,0 +1,7 @@
+{
+  "format": {
+    "useTabs": true,
+    "tabWidth": 4,
+	"blankLineBeforeMarkup": true
+  }
+}
