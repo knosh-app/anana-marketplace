@@ -1,3 +1,7 @@
+let { Money } = @import("std.data")
+let { command } = @import("core.triggers")
+let { MoneyField, Panel, Stack, Metric, Progress, Actions, Action } = @import("core.ui")
+
 component BudgetFields(bind budget: Money, bind spent: Money) {
   <MoneyField title="Budget" bind:value={budget} commit="blur" />
   <MoneyField title="Spent so far" bind:value={spent} commit="blur" />

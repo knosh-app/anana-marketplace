@@ -3,11 +3,11 @@
   "name": "budget-planner",
   "title": "Budget Planner",
   "description": "Track your budget, spending, and remaining balance.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "icon": "list",
   "requires": {
-    "language": "ananascript-1",
-    "catalogue": "^1.0.0",
+    "language": "ananascript-2",
+    "catalogue": "^2.0.0",
     "protocol": 1
   },
   "scenes": ["BudgetPlanner"],

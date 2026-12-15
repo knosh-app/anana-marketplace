@@ -1,6 +1,7 @@
 # Public release assets for extension distribution
 
 - **Status:** accepted, 2026-12-13. Wire format coordinated with Anana's `src/shared/extensions.ts`.
+- **Successor:** [AnanaScript 2 module packages](module-packages.md) supersedes the package shape and compatibility version below. The HTTPS distribution and immutable-byte decisions still apply.
 - **Sources:** user task; main-session contract update; [GitHub release links](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases), [release asset responses](https://docs.github.com/en/rest/releases/assets#get-a-release-asset), [REST CORS](https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests), and [REST quotas](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
 
 ## Decision

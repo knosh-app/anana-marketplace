@@ -2,8 +2,14 @@ import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { readdir } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
-import { buildRelease, projectRoot } from '../../scripts/build-release';
-import { assertAssetSize, assertBundle, assertIndex, assertTag, repositoryURL } from '../../scripts/contracts';
+import { buildRelease, projectRoot, readSourceSet } from '../../scripts/build-release';
+import {
+  assertAssetSize,
+  assertBundle,
+  assertIndex,
+  assertTag,
+  repositoryURL,
+} from '../../scripts/contracts';
 
 async function verifyRelease(tag: string, directory: string) {
   assertTag(tag);
@@ -39,26 +45,52 @@ async function verifyRelease(tag: string, directory: string) {
       assert.equal(entry[field], bundle.manifest[field], `Index metadata mismatch: ${field}`);
     }
     const sourceDirectory = join(projectRoot, 'extensions', bundle.manifest.name);
-    assert.deepEqual(bundle.manifest, await Bun.file(join(sourceDirectory, 'manifest.json')).json());
-    assert.equal(bundle.source, await Bun.file(join(sourceDirectory, 'main.ana')).text());
+    const source = await readSourceSet(sourceDirectory);
+    assert.deepEqual(
+      bundle.manifest,
+      await Bun.file(join(sourceDirectory, 'manifest.json')).json(),
+    );
+    assert.deepEqual(
+      bundle.source,
+      { entry: source.entry, files: { ...source.files } },
+      `Source set mismatch: ${name}`,
+    );
     expectedAssets.push(name);
-    packages.push({ id: entry.id, version: entry.version, name, sha256: digest, bytes: bytes.byteLength });
+    packages.push({
+      id: entry.id,
+      version: entry.version,
+      name,
+      sha256: digest,
+      bytes: bytes.byteLength,
+      entry: source.entry,
+      files: Object.keys(source.files),
+    });
   }
 
   assert.deepEqual([...checksums.keys()].sort(), [...expectedAssets].sort());
   for (const name of expectedAssets) {
     const bytes = await Bun.file(join(directory, name)).bytes();
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), checksums.get(name), `Checksum mismatch: ${name}`);
+    assert.equal(
+      createHash('sha256').update(bytes).digest('hex'),
+      checksums.get(name),
+      `Checksum mismatch: ${name}`,
+    );
   }
   assert.deepEqual((await readdir(directory)).sort(), [...expectedAssets, 'SHA256SUMS'].sort());
-  return { tag, packages, source: 'exact checked-in manifest and inert AnanaScript text', assets: expectedAssets };
+  return {
+    tag,
+    packages,
+    source: 'exact checked-in manifest and complete inert AnanaScript source set',
+    assets: expectedAssets,
+  };
 }
 
 try {
   const args = Bun.argv.slice(2);
   const build = args.includes('--build');
   const [tag, destination, ...extra] = args.filter((argument) => argument !== '--build');
-  if (!tag || extra.length) throw new Error('Usage: bun run verify:release <v1.0.0> [output-directory] [--build]');
+  if (!tag || extra.length)
+    throw new Error('Usage: bun run verify:release <v2.0.0> [output-directory] [--build]');
   const evidence = process.env.GROUNDWORK_EVIDENCE_DIR;
   let directory = resolve(projectRoot, destination ?? `dist/${tag}`);
   if (evidence && !destination) directory = join(evidence, 'assets');
@@ -66,13 +98,26 @@ try {
   const report = await verifyRelease(tag, directory);
   if (evidence) {
     await Bun.write(join(evidence, 'package-report.json'), `${JSON.stringify(report, null, 2)}\n`);
-    await Bun.write(join(evidence, 'result.json'), JSON.stringify({ observations: [{
-      status: 'passed',
-      observed: `${report.packages.length} package(s) match the source, standalone wire contract, versioned URLs, index digests, and SHA256SUMS.`,
-      evidence: ['package-report.json', 'assets/marketplace.json', 'assets/SHA256SUMS'],
-    }] }, null, 2));
+    await Bun.write(
+      join(evidence, 'result.json'),
+      JSON.stringify(
+        {
+          observations: [
+            {
+              status: 'passed',
+              observed: `${report.packages.length} package(s) match all source files, the standalone v2 wire contract, versioned URLs, index digests, and SHA256SUMS.`,
+              evidence: ['package-report.json', 'assets/marketplace.json', 'assets/SHA256SUMS'],
+            },
+          ],
+        },
+        null,
+        2,
+      ),
+    );
   }
-  console.log(`Verified ${report.packages.length} package(s) and all release checksums in ${directory}`);
+  console.log(
+    `Verified ${report.packages.length} package(s) and all release checksums in ${directory}`,
+  );
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

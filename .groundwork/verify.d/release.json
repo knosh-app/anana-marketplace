@@ -1,8 +1,8 @@
 {
   "checks": {
     "release-assets": {
-      "command": "bun run verify:release v1.1.0 --build",
-      "expect": "Release JSON matches the standalone wire contract and source; version-pinned URLs, index SHA-256 digests, and SHA256SUMS match the exact asset bytes.",
+      "command": "bun run verify:release v2.0.0 --build",
+      "expect": "Bundle schema 2 JSON matches the manifest and complete bounded, canonical source set; catalogue schema 1 metadata, version-pinned URLs, SHA-256 digests, and SHA256SUMS match the exact asset bytes.",
       "required": true,
       "kind": "workflow",
       "paths": ["extensions/**", "scripts/**", ".groundwork/scripts/verify-release.ts"],
@@ -13,9 +13,9 @@
   },
   "behaviours": {
     "release-packages": {
-      "description": "Build standalone catalogue and extension assets from checked-in manifests and inert AnanaScript source.",
+      "description": "Build a schema 1 catalogue and schema 2 extension bundles from checked-in manifests and complete inert AnanaScript source sets.",
       "paths": ["extensions/**", "scripts/**"],
-      "entry": "bun run build v1.1.0",
+      "entry": "bun run build v2.0.0",
       "guide": ".groundwork/guides/project.md#release-packaging"
     }
   }

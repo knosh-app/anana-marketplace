@@ -1,6 +1,7 @@
 # Release Radar: one public repository, native saved pages
 
 - **Status:** accepted, 2026-12-14. This records the agreed design, not an executed verification result.
+- **Successor:** [AnanaScript 2 module packages](module-packages.md) supersedes the manual grant model and release versions below. The one-repository workflow and four Scene identities still apply.
 - **Related:** [release distribution](release-distribution.md).
 - **Contract sources:** Anana `src/server/extensions/{catalog,installations,sessions}.ts`, `src/server/script-host/{documents,coordination,access}.ts`, and the [GitHub list-releases API](https://docs.github.com/en/rest/releases/releases#list-releases).
 

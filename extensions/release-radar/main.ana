@@ -1,3 +1,16 @@
+let helpers = @import('./lib/release-helpers.ana')
+let { fetch_records } = @import("std.net")
+let { replace: replace_text } = @import("std.regex")
+let { env, preferences, read_context } = @import("core.context")
+let { DocumentRef, ContentBlock } = @import("core.types")
+let { bullet, heading, paragraph } = @import("core.content")
+let { create_document } = @import("core.documents")
+let { create_reminder } = @import("core.reminders")
+let { push, pop } = @import("core.navigation")
+let { toast } = @import("core.notification")
+let { command } = @import("core.triggers")
+let { List, Option, Actions, Action, Detail, Form, DocumentPicker, TextField, TextArea, DateField } = @import("core.ui")
+
 type GitHubAuthor { login: Text }
 
 type GitHubRelease {
@@ -28,25 +41,6 @@ type LaunchPage { page: DocumentRef? }
 
 action repository(): Text { (preferences.repository ?? "oven-sh/bun").trim() }
 
-action valid_repository(name: Text): Boolean {
-  let shape = replace(name, "^[A-Za-z0-9][A-Za-z0-9-]{{0,38}}/[A-Za-z0-9._-]{{1,100}}$", "") == ""
-  let dots = replace(name, "/[.]{{1,2}}$", "") != name
-  name != "" and shape and not dots
-}
-
-action clip(text: Text): Text {
-  if text.length > 240 { replace(text, "^([\s\S]{{239}})[\s\S]+$", "$1…") } else { text }
-}
-
-action label(text: Text?, fallback: Text): Text {
-  let trimmed = (text ?? "").trim()
-  if trimmed == "" { clip(fallback) } else { clip(trimmed) }
-}
-
-action clip_notes(text: Text): Text {
-  if text.length > 20000 { replace(text, "^([\s\S]{{20000}})[\s\S]+$", "$1") } else { text }
-}
-
 action to_release(name: Text, raw: GitHubRelease): Release {
   let at = raw.published_at
   let person = raw.author
@@ -55,18 +49,18 @@ action to_release(name: Text, raw: GitHubRelease): Release {
     id: raw.id,
     repository: name,
     tag: raw.tag_name,
-    title: label(raw.name, raw.tag_name),
-    notes: clip_notes(notes),
+    title: helpers.label(raw.name, raw.tag_name),
+    notes: helpers.clip_notes(notes),
     notes_shortened: notes.length > 20000,
     url: raw.html_url,
-    published: if at is set { replace(at, "T[\s\S]*$", "") } else { "" },
+    published: if at is set { replace_text(at, "T[\s\S]*$", "") } else { "" },
     prerelease: raw.prerelease,
     author: if person is set { person.login } else { "" }
   }
 }
 
 action recent_releases(name: Text): List<Release> {
-  if valid_repository(name) {
+  if helpers.valid_repository(name) {
     let raw = fetch_records("https://api.github.com/repos/{name}/releases?per_page=10", schema: GitHubRelease)
     raw.map(item => to_release(name, item))
   } else { [] }
@@ -95,7 +89,7 @@ action published(release: Release): Text {
   if release.published == "" { "Unknown" } else { release.published }
 }
 
-action destination(picked: Boolean, chosen: Document?, launch: LaunchPage?): Document? {
+action destination(picked: Boolean, chosen: DocumentRef?, launch: LaunchPage?): DocumentRef? {
   if picked { chosen } else {
     if launch is set { launch.page } else { empty }
   }
@@ -120,13 +114,13 @@ action page_content(release: Release, note: Text): List<ContentBlock> {
 
 action save_problem(code: Text, message: Text): Text {
   if code == "PermissionDenied" or code == "NotFound" {
-    "Release Radar can't create pages there. Choose a page you shared with the extension, or update its access in Marketplace."
+    "Release Radar can't create pages there. Choose a page where you can create subpages."
   } else { "Could not save the page: {message}" }
 }
 
 action reminder_problem(code: Text, message: Text): Text {
   if code == "PermissionDenied" or code == "NotFound" {
-    "Release Radar can't set reminders on this page. Share the page with the extension (include subpages), then try again."
+    "Release Radar can't set reminders on this page. Check that you still have access to the saved page, then try again."
   } else { "Could not set the reminder: {message}" }
 }
 
@@ -136,7 +130,7 @@ scene ReleaseRadar on command("Release radar") {
 
   view {
     let name = repository()
-    let valid = valid_repository(name)
+    let valid = helpers.valid_repository(name)
     let all = releases.value ?? []
     let items = if show == "stable" { all.filter(not .prerelease) } else { all }
     let ready = valid and not releases.loading and not releases.failed
@@ -159,7 +153,7 @@ scene ReleaseRadar on command("Release radar") {
       </List.Empty> }}
       <List.Section title={name} subtitle="Latest 10 releases">
       {items.map(release =>
-        <List.Item key={release.id} title={clip(release.tag)} icon="tag" keywords={[release.title]}>
+        <List.Item key={release.id} title={helpers.clip(release.tag)} icon="tag" keywords={[release.title]}>
           {if release.prerelease { <List.Item.Tag tone="warning">Pre-release</List.Item.Tag> }}
           <List.Item.Text text={release.published} />
           <Actions>
@@ -178,15 +172,15 @@ scene ReleaseRadar on command("Release radar") {
 }
 
 scene ReleaseDetail(release: Release) {
-  state saved: Document? = empty
+  state saved: DocumentRef? = empty
 
   action save() {
     push(SaveRelease(release: release), on_pop: (value) => {
-      if value is Document { saved = value }
+      if value is DocumentRef { saved = value }
     })
   }
 
-  action remind(page: Document) {
+  action remind(page: DocumentRef) {
     push(RemindRelease(page: page, title: release.title))
   }
 
@@ -216,14 +210,14 @@ scene ReleaseDetail(release: Release) {
 }
 
 scene SaveRelease(release: Release) {
-  state chosen: Document? = empty
+  state chosen: DocumentRef? = empty
   state picked: Boolean = false
   state title: Text = release.title
   state note: Text = ""
   state message: Text = ""
   load launch: LaunchPage = launch_page()
 
-  action choose(value: Document?) {
+  action choose(value: DocumentRef?) {
     chosen = value
     picked = true
     message = ""
@@ -231,7 +225,7 @@ scene SaveRelease(release: Release) {
 
   action save() {
     let parent = destination(picked, chosen, launch.value)
-    let name = clip(title.trim())
+    let name = helpers.clip(title.trim())
     let text = note.trim()
     message = ""
     if name == "" {
@@ -263,7 +257,7 @@ scene SaveRelease(release: Release) {
     <Form title="Save to Anana">
       <Form.Description text="Create a page that tracks {release.repository} {release.tag} and links to its release notes." />
       <DocumentPicker title="Save under" value={destination(picked, chosen, launch.value)} on:change={choose} required
-        info="Choose a page you shared with Release Radar. Include subpages to allow reminders." />
+        info="Use the open page, or choose another page to allow saving and reminders under it." />
       <TextField title="Page title" bind:value={title} max_length={240} required />
       <TextArea title="Personal note" bind:value={note} max_length={4000} placeholder="Optional" />
       {if message != "" { <Form.Description text={message} /> }}
@@ -275,7 +269,7 @@ scene SaveRelease(release: Release) {
   }
 }
 
-scene RemindRelease(page: Document, title: Text) {
+scene RemindRelease(page: DocumentRef, title: Text) {
   state day: Date? = empty
   state note: Text = ""
   state message: Text = ""
